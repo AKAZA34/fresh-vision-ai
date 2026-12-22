@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% block title %}Scan Result — {{ scan.detected_food or scan.produce_name }}{% endblock %}
+
+{% block content %}
+  {% set food_label = scan.detected_food or scan.produce_name %}
+  {% set cls_key = 'fresh' if scan.classification == 'Fresh' else ('moderate' if scan.classification == 'Moderate' else 'spoiled') %}
+
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">{{ food_label }} — Inspection Result</h1>
+      <p class="page-subtitle">Scanned on {{ scan.created_at }} &bull; ID #{{ scan.id }} &bull; Source: {{ 'Live Camera' if scan.source_type == 'camera' else 'File Upload' }}</p>
+    </div>
+    <div class="header-actions">
+      <a href="{{ url_for('download_report', scan_id=scan.id, format='html') }}" class="btn btn-secondary">Download Report (HTML)</a>
+      <a href="{{ url_for('download_report', scan_id=scan.id, format='json') }}" class="btn btn-secondary">JSON</a>
+      <a href="{{ url_for('camera') }}" class="btn btn-soft">Live Camera</a>
+      <a href="{{ url_for('upload') }}" class="btn btn-primary">New Scan</a>
+    </div>
+  </div>
+
+  <div class="result-grid">
+    <section class="card">
+      <div class="result-image-frame">
+        <img
+          src="{{ url_for('serve_upload', filename=scan.stored_filename) }}"
+          alt="Inspected image of {{ food_label }}"
+        />
+      </div>
+
+      <div class="meta-grid">
+        <div class="meta-item">
+          <span class="meta-label">Detected Food</span>
+          <span class="meta-value">{{ food_label }} {% if scan.food_category %}({{ scan.food_category | capitalize }}){% endif %}</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Identification Score</span>
+          <span class="meta-value">{% if scan.is_demo %}N/A (Legacy Demo){% else %}{{ "%.1f"|format(scan.food_confidence or 0) }}%{% endif %}</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Original Filename</span>
+          <span class="meta-value">{{ scan.original_filename }}</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Resolution / Size</span>
+          <span class="meta-value">{{ scan.image_width }}&times;{{ scan.image_height }} px &bull; {{ "%.1f"|format(scan.file_size_bytes / 1024) }} KB</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Capture Source</span>
+          <span class="meta-value">{{ 'Live Camera' if scan.source_type == 'camera' else 'Image Upload' }}</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-label">Quality Rating</span>
+          <span class="meta-value">{{ scan.quality_status or ('Legacy' if scan.is_demo else 'Inspected') }}</span>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <a href="{{ url_for('history') }}" class="btn btn-secondary btn-sm">Back to History</a>
+        <form
+          action="{{ url_for('delete_scan', scan_id=scan.id) }}"
+          method="POST"
+          data-confirm="Delete this scan and its image permanently?"
+        >
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+          <button type="submit" class="btn btn-danger-outline btn-sm">Delete This Scan</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="card">
+      <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 0.9rem;">
+        <span class="badge badge-{{ cls_key }} badge-lg">{{ scan.classification }}</span>
+        {% if scan.is_demo %}
+          <span class="badge badge-demo">Legacy Demo Estimate</span>
+        {% else %}
+          <span class="badge badge-ai">AI Vision Prediction</span>
+        {% endif %}
+        {% if scan.source_type == 'camera' %}
+          <span class="badge badge-camera">Live Camera</span>
+        {% endif %}
+      </div>
+
+      <p class="text-muted mb-2">{{ scan.analysis_summary }}</p>
+
+      <div class="confidence-box">
+        <div class="confidence-header">
+          <div>
+            <strong>{% if scan.is_demo %}Confidence Score (Legacy Demo Estimate){% else %}AI Freshness Confidence{% endif %}</strong>
+            <div class="text-muted text-sm">{{ scan.model_version }}</div>
+          </div>
+          <span class="confidence-score">{{ "%.1f"|format(scan.demo_confidence) }}%</span>
+        </div>
+
+        {% if class_probs %}
+          <div class="prob-row">
+            <div class="prob-label-line"><span>Fresh</span><span>{{ class_probs.get('Fresh', 0) }}%</span></div>
+            <div class="meter-track"><div class="meter-fill fresh" style="width: {{ class_probs.get('Fresh', 0) }}%;"></div></div>
+          </div>
+          <div class="prob-row">
+            <div class="prob-label-line"><span>Moderate</span><span>{{ class_probs.get('Moderate', 0) }}%</span></div>
+            <div class="meter-track"><div class="meter-fill moderate" style="width: {{ class_probs.get('Moderate', 0) }}%;"></div></div>
+          </div>
+          <div class="prob-row">
+            <div class="prob-label-line"><span>Visibly Spoiled</span><span>{{ class_probs.get('Visibly Spoiled', 0) }}%</span></div>
+            <div class="meter-track"><div class="meter-fill spoiled" style="width: {{ class_probs.get('Visibly Spoiled', 0) }}%;"></div></div>
+          </div>
+        {% else %}
+          <div class="meter-track" role="progressbar" aria-valuenow="{{ scan.demo_confidence }}" aria-valuemin="0" aria-valuemax="100">
+            <div class="meter-fill {{ cls_key }}" style="width: {{ scan.demo_confidence }}%;"></div>
+          </div>
+        {% endif %}
+      </div>
+
+      {% if scan.shelf_life_estimate %}
+        <div class="shelf-life-box">
+          <strong>Estimated Shelf Life (General Guide):</strong>
+          <span>{{ scan.shelf_life_estimate }}</span>
+        </div>
+      {% endif %}
+
+      <div class="{% if scan.is_demo %}demo-callout{% else %}ai-callout{% endif %} mt-2" role="note">
+        <strong>Disclaimer:</strong>
+        {% if scan.is_demo %}
+          This older record was created before the real AI CLIP model was integrated and reflects a legacy color-heuristic demo estimate.
+        {% else %}
+          {{ ai_disclaimer }}
+        {% endif %}
+      </div>
+
+      {% if observations %}
+        <h3 class="card-title mt-2" style="font-size: 1rem;">Freshness Observations</h3>
+        <ul class="tips-list mt-1">
+          {% for obs in observations %}
+            <li>{{ obs }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+
+      <h3 class="card-title mt-2" style="font-size: 1rem;">Image Quality &amp; Surface Metrics (OpenCV)</h3>
+      <div class="metrics-grid">
+        {% if metrics.sharpness_score is defined %}
+          <div class="metric-chip">
+            <div class="metric-chip-val">{{ metrics.sharpness_score }}</div>
+            <div class="metric-chip-label">Sharpness (Laplacian)</div>
+          </div>
+        {% endif %}
+        {% if metrics.produce_gate_prob_pct is defined %}
+          <div class="metric-chip">
+            <div class="metric-chip-val">{{ metrics.produce_gate_prob_pct }}%</div>
+            <div class="metric-chip-label">Produce Gate Score</div>
+          </div>
+        {% endif %}
+        <div class="metric-chip">
+          <div class="metric-chip-val">{{ metrics.vibrant_ratio_pct | default(0) }}%</div>
+          <div class="metric-chip-label">Vibrant Pixels</div>
+        </div>
+        <div class="metric-chip">
+          <div class="metric-chip-val">{{ metrics.dark_ratio_pct | default(0) }}%</div>
+          <div class="metric-chip-label">Dark / Shadow Pixels</div>
+        </div>
+        <div class="metric-chip">
+          <div class="metric-chip-val">{{ metrics.brown_dull_ratio_pct | default(0) }}%</div>
+          <div class="metric-chip-label">Dull / Brownish Pixels</div>
+        </div>
+        <div class="metric-chip">
+          <div class="metric-chip-val">{{ metrics.avg_brightness_pct | default(0) }}%</div>
+          <div class="metric-chip-label">Avg Brightness</div>
+        </div>
+      </div>
+
+      <div class="rec-box">
+        <h3>Storage Recommendations</h3>
+        <p class="text-sm mb-2">{{ scan.recommendation }}</p>
+        <ul class="tips-list mb-0">
+          {% for tip in storage_tips %}
+            <li>{{ tip }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      {% if preservation_tips %}
+        <div class="rec-box" style="background: #f8fafc; border-color: var(--slate-200);">
+          <h3 style="color: var(--slate-700);">Preservation Suggestions</h3>
+          <ul class="tips-list mb-0">
+            {% for tip in preservation_tips %}
+              <li>{{ tip }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}

@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+
+{% block content %}
+  <section class="hero">
+    <div>
+      <span class="hero-eyebrow">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg>
+        AI Food Validation &bull; Live Camera Detection
+      </span>
+      <h1 class="hero-title">Intelligent fruit &amp; vegetable freshness inspection.</h1>
+      <p class="hero-text">
+        Upload a photo or use your <strong>Live Camera</strong> to identify fruits and vegetables,
+        automatically reject non-produce images, inspect visible freshness
+        (<strong>Fresh</strong>, <strong>Moderate</strong>, or <strong>Visibly Spoiled</strong>),
+        and get practical storage, preservation, and estimated shelf-life guidance.
+      </p>
+      <div class="hero-actions">
+        {% if current_user %}
+          <a href="{{ url_for('camera') }}" class="btn btn-primary btn-lg">Live Camera Detection</a>
+          <a href="{{ url_for('upload') }}" class="btn btn-secondary btn-lg">Upload Produce Image</a>
+        {% else %}
+          <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg">Get Started Free</a>
+          <a href="{{ url_for('login') }}" class="btn btn-secondary btn-lg">Sign In</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="hero-preview" aria-label="FreshVision AI verification pipeline overview">
+      <div class="preview-header">
+        <strong>3-Stage AI Inspection Pipeline</strong>
+        <span class="badge badge-ai">CLIP + OpenCV</span>
+      </div>
+
+      <div class="preview-row">
+        <div>
+          <div class="preview-item-name">1. Image Quality &amp; Blur Gate</div>
+          <div class="preview-item-sub">Rejects corrupt, blank, dark, or blurry photos</div>
+        </div>
+        <span class="badge badge-fresh">Active</span>
+      </div>
+
+      <div class="preview-row">
+        <div>
+          <div class="preview-item-name">2. Produce Gate &amp; Food ID</div>
+          <div class="preview-item-sub">Blocks humans, animals, vehicles, phones &amp; buildings</div>
+        </div>
+        <span class="badge badge-fresh">Active</span>
+      </div>
+
+      <div class="preview-row">
+        <div>
+          <div class="preview-item-name">3. Freshness &amp; Quality Analysis</div>
+          <div class="preview-item-sub">Fresh / Moderate / Visibly Spoiled + observations</div>
+        </div>
+        <span class="badge badge-ai">AI Vision</span>
+      </div>
+
+      <p class="preview-note">
+        <strong>Transparent AI notice:</strong> Unrelated images are rejected before freshness analysis.
+        Visual inspection cannot detect internal spoilage or odors — always verify food directly.
+      </p>
+    </div>
+  </section>
+
+  <section class="mb-3">
+    <div class="section-heading">
+      <h2>Built for accuracy, safety, and ease of use</h2>
+      <p>Powered by Flask, SQLite, OpenCV, PyTorch, and Hugging Face Transformers (CLIP).</p>
+    </div>
+
+    <div class="feature-grid">
+      <article class="feature-card">
+        <div class="feature-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+        </div>
+        <h3>Strict Non-Produce Rejection</h3>
+        <p>Detects and blocks non-food photos (people, pets, cars, gadgets, buildings, screenshots) before running freshness analysis.</p>
+      </article>
+
+      <article class="feature-card">
+        <div class="feature-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+        </div>
+        <h3>Live Camera Detection</h3>
+        <p>Capture fruits and vegetables straight from your webcam or mobile rear camera with instant validation and analysis.</p>
+      </article>
+
+      <article class="feature-card">
+        <div class="feature-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="m9 12 2 2 4-4"></path></svg>
+        </div>
+        <h3>Automatic Food Identification</h3>
+        <p>Recognizes 45+ everyday fruits and vegetables and evaluates freshness conditioned on the detected food item.</p>
+      </article>
+
+      <article class="feature-card">
+        <div class="feature-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20"></path><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+        </div>
+        <h3>Storage &amp; Shelf-Life Estimates</h3>
+        <p>Provides food-specific temperature guidance, preservation tips, and clearly labelled shelf-life estimates.</p>
+      </article>
+
+      <article class="feature-card">
+        <div class="feature-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+        </div>
+        <h3>Downloadable Reports</h3>
+        <p>Export individual scan reports in printable HTML or JSON, and download filtered detection history as CSV.</p>
+      </article>
+
+      <article class="feature-card">
+        <div class="feature-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+        </div>
+        <h3>Secure Backend &amp; Admin Panel</h3>
+        <p>Password hashing, CSRF protection, private image routes, security headers, and full admin monitoring.</p>
+      </article>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-heading">
+      <h2>How it works</h2>
+      <p>Fast, reliable inspection in three steps.</p>
+    </div>
+    <div class="steps-grid">
+      <div class="step-card">
+        <span class="step-num">1</span>
+        <h3>Upload or Capture</h3>
+        <p class="text-muted text-sm mb-0">Choose a JPG, PNG, or WEBP photo or open Live Camera Detection to snap produce directly.</p>
+      </div>
+      <div class="step-card">
+        <span class="step-num">2</span>
+        <h3>Validate &amp; Identify</h3>
+        <p class="text-muted text-sm mb-0">OpenCV checks sharpness &amp; exposure, then CLIP confirms it is a real fruit or vegetable and identifies it.</p>
+      </div>
+      <div class="step-card">
+        <span class="step-num">3</span>
+        <h3>Inspect &amp; Save</h3>
+        <p class="text-muted text-sm mb-0">Review freshness probabilities, surface observations, storage advice, and download a report anytime.</p>
+      </div>
+    </div>
+  </section>
+{% endblock %}

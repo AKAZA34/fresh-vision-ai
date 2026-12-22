@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Admin Dashboard</h1>
+      <p class="page-subtitle">Monitor AI engine health, user accounts, and platform-wide produce inspections.</p>
+    </div>
+    <span class="badge badge-admin" style="padding: 0.42rem 0.9rem; font-size: 0.85rem;">Administrator Access</span>
+  </div>
+
+  {% if using_default_admin %}
+    <div class="alert alert-warning mb-2" role="alert">
+      <span>
+        <strong>Security reminder:</strong> You are signed in with the starter default admin credentials.
+        Set custom <code>FRESHVISION_ADMIN_EMAIL</code> and <code>FRESHVISION_ADMIN_PASSWORD</code> values in a local <code>.env</code> file before deploying publicly.
+      </span>
+    </div>
+  {% endif %}
+
+  <section class="stats-grid" aria-label="Platform overview statistics">
+    <div class="stat-card">
+      <div class="stat-label">Registered Users</div>
+      <div class="stat-value">{{ user_counts.total_users }}</div>
+      <div class="stat-sub">{{ user_counts.active_users or 0 }} active &bull; {{ user_counts.admin_users or 0 }} admin</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-label">Total Scans</div>
+      <div class="stat-value">{{ stats.total }}</div>
+      <div class="stat-sub">{{ stats.ai_scans }} AI &bull; {{ stats.legacy_demo_scans }} legacy &bull; {{ stats.camera_scans }} camera</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-label">Fresh / Moderate</div>
+      <div class="stat-value fresh">{{ stats.fresh }} <span class="text-muted" style="font-size: 1.2rem; font-weight: 600;">/ {{ stats.moderate }}</span></div>
+      <div class="stat-sub">{{ stats.fresh_pct }}% fresh &bull; {{ stats.moderate_pct }}% moderate</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-label">Visibly Spoiled</div>
+      <div class="stat-value spoiled">{{ stats.spoiled }}</div>
+      <div class="stat-sub">{{ stats.spoiled_pct }}% &bull; Avg conf: {{ stats.avg_confidence }}%</div>
+    </div>
+  </section>
+
+  <section class="card section-gap">
+    <div class="card-header mb-0">
+      <h2 class="card-title">AI Vision Engine Status</h2>
+      <span class="badge {% if engine_status.loaded %}badge-fresh{% else %}badge-ai{% endif %}">
+        {{ 'Loaded & Warm' if engine_status.loaded else 'Lazy-Load Ready' }}
+      </span>
+    </div>
+    <p class="text-muted text-sm mt-2 mb-0">
+      <strong>Model:</strong> <code>{{ engine_status.model_name }}</code> + OpenCV Quality Gate<br />
+      <strong>Device:</strong> <code>{{ engine_status.device }}</code> &bull;
+      <strong>Non-produce rejection:</strong> Enabled before freshness analysis
+      {% if engine_status.load_error %}
+        <br /><span style="color: var(--red-800);"><strong>Last load error:</strong> {{ engine_status.load_error }}</span>
+      {% endif %}
+    </p>
+  </section>
+
+  <section class="card section-gap">
+    <div class="card-header">
+      <h2 class="card-title">User Management</h2>
+      <span class="text-muted text-sm">{{ users | length }} accounts</span>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>User</th>
+            <th>Role</th>
+            <th>Status</th>
+            <th>Scans</th>
+            <th>Joined</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for user in users %}
+            <tr>
+              <td>
+                <strong>{{ user.full_name }}</strong>
+                <div class="text-muted text-sm">{{ user.email }}</div>
+              </td>
+              <td>
+                <span class="badge {% if user.role == 'admin' %}badge-admin{% else %}badge-user{% endif %}">
+                  {{ user.role | capitalize }}
+                </span>
+              </td>
+              <td>
+                {% if user.is_active == 1 %}
+                  <span class="badge badge-fresh">Active</span>
+                {% else %}
+                  <span class="badge badge-inactive">Inactive</span>
+                {% endif %}
+              </td>
+              <td>{{ user.scan_count }}</td>
+              <td class="text-muted text-sm">{{ user.created_at }}</td>
+              <td>
+                {% if user.id == current_user.id %}
+                  <span class="text-muted text-sm">Current admin</span>
+                {% else %}
+                  <div class="table-actions">
+                    <form action="{{ url_for('admin_toggle_user_status', user_id=user.id) }}" method="POST" class="inline-form">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+                      <button type="submit" class="btn btn-secondary btn-sm">
+                        {{ 'Deactivate' if user.is_active == 1 else 'Activate' }}
+                      </button>
+                    </form>
+                    <form
+                      action="{{ url_for('admin_toggle_user_role', user_id=user.id) }}"
+                      method="POST"
+                      class="inline-form"
+                      data-confirm="Change role for {{ user.full_name }}?"
+                    >
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+                      <button type="submit" class="btn btn-soft btn-sm">
+                        {{ 'Make User' if user.role == 'admin' else 'Make Admin' }}
+                      </button>
+                    </form>
+                  </div>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">Recent Scans Across All Users</h2>
+      <span class="text-muted text-sm">Showing latest {{ all_scans | length }}</span>
+    </div>
+
+    {% if all_scans %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Preview</th>
+              <th>Food</th>
+              <th>Owner</th>
+              <th>Source</th>
+              <th>Condition</th>
+              <th>Confidence</th>
+              <th>Date</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for scan in all_scans %}
+              {% set food_label = scan.detected_food or scan.produce_name %}
+              {% set cls_key = 'fresh' if scan.classification == 'Fresh' else ('moderate' if scan.classification == 'Moderate' else 'spoiled') %}
+              <tr>
+                <td>
+                  <img
+                    src="{{ url_for('serve_upload', filename=scan.stored_filename) }}"
+                    alt="{{ food_label }}"
+                    class="table-thumb"
+                    loading="lazy"
+                  />
+                </td>
+                <td>
+                  <strong>{{ food_label }}</strong>
+                  <div class="text-muted text-sm">{{ scan.original_filename }}</div>
+                </td>
+                <td>
+                  {{ scan.owner_name }}
+                  <div class="text-muted text-sm">{{ scan.owner_email }}</div>
+                </td>
+                <td>
+                  {% if scan.source_type == 'camera' %}
+                    <span class="badge badge-camera">Camera</span>
+                  {% else %}
+                    <span class="badge badge-demo">Upload</span>
+                  {% endif %}
+                </td>
+                <td><span class="badge badge-{{ cls_key }}">{{ scan.classification }}</span></td>
+                <td>
+                  <strong>{{ "%.1f"|format(scan.demo_confidence) }}%</strong>
+                  {% if scan.is_demo %}
+                    <span class="badge badge-demo">Legacy</span>
+                  {% else %}
+                    <span class="badge badge-ai">AI</span>
+                  {% endif %}
+                </td>
+                <td class="text-muted text-sm">{{ scan.created_at }}</td>
+                <td>
+                  <div class="table-actions">
+                    <a href="{{ url_for('result', scan_id=scan.id) }}" class="btn btn-soft btn-sm">View</a>
+                    <form
+                      action="{{ url_for('delete_scan', scan_id=scan.id) }}"
+                      method="POST"
+                      class="inline-form"
+                      data-confirm="Delete this user's scan permanently?"
+                    >
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+                      <input type="hidden" name="next" value="/admin" />
+                      <button type="submit" class="btn btn-danger-outline btn-sm">Delete</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <h3>No scans recorded yet</h3>
+        <p>Scans uploaded or captured by any registered user will appear here.</p>
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}

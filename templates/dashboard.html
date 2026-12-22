@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Hello, {{ current_user.full_name }}</h1>
+      <p class="page-subtitle">Your FreshVision AI food inspection overview, statistics, and recent scans.</p>
+    </div>
+    <div class="header-actions">
+      <a href="{{ url_for('camera') }}" class="btn btn-soft">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+        Live Camera Detection
+      </a>
+      <a href="{{ url_for('upload') }}" class="btn btn-primary">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+        Upload Image
+      </a>
+    </div>
+  </div>
+
+  <div class="ai-callout" role="note">
+    <strong>AI Vision Pipeline Active:</strong> Every image upload and live camera capture passes
+    OpenCV quality checks and <strong>{{ ai_model_name }}</strong> produce validation.
+    Non-produce images are rejected before freshness analysis.
+  </div>
+
+  <section class="stats-grid" aria-label="Scan statistics">
+    <div class="stat-card">
+      <div class="stat-label">Total Scans</div>
+      <div class="stat-value">{{ stats.total }}</div>
+      <div class="stat-sub">{{ stats.upload_scans }} uploaded &bull; {{ stats.camera_scans }} camera</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-label">Fresh</div>
+      <div class="stat-value fresh">{{ stats.fresh }}</div>
+      <div class="stat-sub">{{ stats.fresh_pct }}% of your scans</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-label">Moderate</div>
+      <div class="stat-value moderate">{{ stats.moderate }}</div>
+      <div class="stat-sub">{{ stats.moderate_pct }}% of your scans</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-label">Visibly Spoiled</div>
+      <div class="stat-value spoiled">{{ stats.spoiled }}</div>
+      <div class="stat-sub">{{ stats.spoiled_pct }}% &bull; Avg conf: {{ stats.avg_confidence }}%</div>
+    </div>
+  </section>
+
+  {% if stats.total > 0 %}
+    <section class="two-col-grid">
+      <div class="card">
+        <div class="card-header mb-0">
+          <h2 class="card-title">Freshness Distribution</h2>
+          <span class="badge badge-ai">{{ stats.ai_scans }} AI{% if stats.legacy_demo_scans %} &bull; {{ stats.legacy_demo_scans }} Legacy{% endif %}</span>
+        </div>
+        <div class="distribution-bar" aria-label="Freshness distribution bar">
+          {% if stats.fresh_pct > 0 %}
+            <div class="dist-fresh" style="width: {{ stats.fresh_pct }}%;" title="Fresh: {{ stats.fresh_pct }}%"></div>
+          {% endif %}
+          {% if stats.moderate_pct > 0 %}
+            <div class="dist-moderate" style="width: {{ stats.moderate_pct }}%;" title="Moderate: {{ stats.moderate_pct }}%"></div>
+          {% endif %}
+          {% if stats.spoiled_pct > 0 %}
+            <div class="dist-spoiled" style="width: {{ stats.spoiled_pct }}%;" title="Visibly Spoiled: {{ stats.spoiled_pct }}%"></div>
+          {% endif %}
+        </div>
+        <div class="dist-legend">
+          <span class="legend-item"><span class="legend-dot dist-fresh"></span>Fresh ({{ stats.fresh_pct }}%)</span>
+          <span class="legend-item"><span class="legend-dot dist-moderate"></span>Moderate ({{ stats.moderate_pct }}%)</span>
+          <span class="legend-item"><span class="legend-dot dist-spoiled"></span>Visibly Spoiled ({{ stats.spoiled_pct }}%)</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header mb-2">
+          <h2 class="card-title">Top Inspected Foods</h2>
+        </div>
+        <div class="food-chip-list">
+          {% for item in stats.top_foods %}
+            <span class="food-chip">{{ item.food }} <span class="food-chip-count">{{ item.count }}</span></span>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+  {% endif %}
+
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">Recent Scans</h2>
+      <div class="header-actions">
+        <a href="{{ url_for('export_history_csv') }}" class="btn btn-secondary btn-sm">Export CSV</a>
+        <a href="{{ url_for('history') }}" class="btn btn-secondary btn-sm">View Full History</a>
+      </div>
+    </div>
+
+    {% if recent_scans %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Image</th>
+              <th>Detected Food</th>
+              <th>Source</th>
+              <th>Freshness</th>
+              <th>Confidence</th>
+              <th>Scanned On</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for scan in recent_scans %}
+              {% set food_label = scan.detected_food or scan.produce_name %}
+              {% set cls_key = 'fresh' if scan.classification == 'Fresh' else ('moderate' if scan.classification == 'Moderate' else 'spoiled') %}
+              <tr>
+                <td>
+                  <img
+                    src="{{ url_for('serve_upload', filename=scan.stored_filename) }}"
+                    alt="{{ food_label }}"
+                    class="table-thumb"
+                    loading="lazy"
+                  />
+                </td>
+                <td>
+                  <strong>{{ food_label }}</strong>
+                  <div class="text-muted text-sm">{{ scan.original_filename }}</div>
+                </td>
+                <td>
+                  {% if scan.source_type == 'camera' %}
+                    <span class="badge badge-camera">Camera</span>
+                  {% else %}
+                    <span class="badge badge-demo">Upload</span>
+                  {% endif %}
+                </td>
+                <td><span class="badge badge-{{ cls_key }}">{{ scan.classification }}</span></td>
+                <td>
+                  <strong>{{ "%.1f"|format(scan.demo_confidence) }}%</strong>
+                  {% if scan.is_demo %}
+                    <span class="badge badge-demo">Legacy</span>
+                  {% else %}
+                    <span class="badge badge-ai">AI</span>
+                  {% endif %}
+                </td>
+                <td class="text-muted text-sm">{{ scan.created_at }}</td>
+                <td>
+                  <a href="{{ url_for('result', scan_id=scan.id) }}" class="btn btn-soft btn-sm">Details</a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <h3>No scans yet</h3>
+        <p>Upload a fruit or vegetable image or open Live Camera Detection to run your first AI inspection.</p>
+        <div class="header-actions" style="justify-content:center; margin-top:0.75rem;">
+          <a href="{{ url_for('camera') }}" class="btn btn-soft">Open Live Camera</a>
+          <a href="{{ url_for('upload') }}" class="btn btn-primary">Upload First Image</a>
+        </div>
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}

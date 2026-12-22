@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Upload Produce Image{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Scan Produce</h1>
+      <p class="page-subtitle">Upload a fruit or vegetable photo for AI validation, food identification, and freshness inspection.</p>
+    </div>
+    <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">Back to Dashboard</a>
+  </div>
+
+  <div class="mode-tabs" role="tablist" aria-label="Choose scan mode">
+    <a href="{{ url_for('upload') }}" class="mode-tab active" role="tab" aria-selected="true">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+      Upload Image
+    </a>
+    <a href="{{ url_for('camera') }}" class="mode-tab" role="tab" aria-selected="false">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+      Live Camera Detection
+    </a>
+  </div>
+
+  <div class="upload-grid">
+    <section class="card">
+      <div class="ai-callout" role="note">
+        <strong>Strict Produce Validation Enabled:</strong> Only fruit and vegetable photos are accepted.
+        Humans, animals, vehicles, phones, buildings, cooked meals, blurry shots, and corrupt files are
+        automatically rejected before freshness analysis runs.
+      </div>
+
+      <div id="clientUploadError" class="alert alert-error mb-2" style="display: none;" role="alert"></div>
+
+      <form action="{{ url_for('upload') }}" method="POST" enctype="multipart/form-data" id="uploadForm" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+
+        <div class="form-group">
+          <label for="produce_name" class="form-label">Food identification mode (optional hint)</label>
+          <select name="produce_name" id="produce_name" class="form-control">
+            {% for item in produce_options %}
+              <option value="{{ item }}">{{ item }}</option>
+            {% endfor %}
+            <option value="__other__">Other (specify below)</option>
+          </select>
+          <span class="form-hint">Recommended: keep <strong>Auto-detect (AI)</strong> so the vision model identifies the item directly.</span>
+        </div>
+
+        <div class="form-group" id="customProduceWrap" style="display: none;">
+          <label for="custom_produce" class="form-label">Optional produce name hint</label>
+          <input
+            type="text"
+            id="custom_produce"
+            name="custom_produce"
+            class="form-control"
+            placeholder="e.g., Dragonfruit, Apricot"
+            maxlength="60"
+          />
+        </div>
+
+        <div
+          class="dropzone"
+          id="dropzone"
+          role="button"
+          tabindex="0"
+          aria-label="Choose or drag and drop a produce image"
+        >
+          <input
+            type="file"
+            name="image"
+            id="imageInput"
+            class="file-input-hidden"
+            accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+            required
+          />
+          <div class="dropzone-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+          </div>
+          <p class="dropzone-title">Drag &amp; drop a fruit or vegetable photo here, or click to browse</p>
+          <p class="dropzone-sub">JPG, JPEG, PNG, or WEBP &bull; Max 5 MB &bull; Min 80&times;80 px &bull; Sharp &amp; well-lit</p>
+
+          <div class="preview-box" id="previewBox">
+            <img src="" alt="Selected produce preview" class="preview-thumb" id="previewImg" />
+            <div class="preview-meta">
+              <div class="preview-filename" id="previewName"></div>
+              <div class="text-muted text-sm" id="previewSize"></div>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="clearFileBtn">Remove</button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg btn-block" id="uploadSubmitBtn">
+          Validate &amp; Analyze Image
+        </button>
+      </form>
+    </section>
+
+    <aside class="card">
+      <h2 class="card-title mb-2">Photo &amp; Validation Rules</h2>
+      <ul class="tips-list">
+        <li><strong>Single clear item:</strong> Center the fruit or vegetable in good, even lighting.</li>
+        <li><strong>Avoid blur:</strong> OpenCV checks sharpness (Laplacian variance) and rejects blurry photos.</li>
+        <li><strong>Proper exposure:</strong> Pitch-black, washed-out, or solid blank images are rejected.</li>
+        <li><strong>Fruits &amp; vegetables only:</strong> Unrelated objects are blocked with a clear error and never receive freshness scores.</li>
+        <li><strong>First scan note:</strong> The very first AI scan downloads the CLIP model weights (~600 MB) and caches them locally for fast offline reuse.</li>
+      </ul>
+
+      <hr style="border: 0; border-top: 1px solid var(--border); margin: 1.25rem 0;" />
+
+      <h3 class="card-title mb-2" style="font-size: 1rem;">Prefer using your camera?</h3>
+      <p class="text-muted text-sm mb-2">Scan produce live using your phone or laptop camera with the exact same validation pipeline.</p>
+      <a href="{{ url_for('camera') }}" class="btn btn-soft btn-block">Open Live Camera Detection</a>
+    </aside>
+  </div>
+{% endblock %}

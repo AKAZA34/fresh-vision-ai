@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}Scan History{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Detection History</h1>
+      <p class="page-subtitle">{{ total_count }} total scan{{ '' if total_count == 1 else 's' }} matching your current filters.</p>
+    </div>
+    <div class="header-actions">
+      <a href="{{ url_for('export_history_csv', q=query, status=status_filter, source=source_filter) }}" class="btn btn-secondary">Export CSV</a>
+      <a href="{{ url_for('camera') }}" class="btn btn-soft">Live Camera</a>
+      <a href="{{ url_for('upload') }}" class="btn btn-primary">Upload Scan</a>
+    </div>
+  </div>
+
+  <section class="card">
+    <form action="{{ url_for('history') }}" method="GET" class="filter-bar" role="search">
+      <input
+        type="text"
+        name="q"
+        class="form-control search-input"
+        value="{{ query }}"
+        placeholder="Search by food name or filename..."
+        aria-label="Search scans"
+      />
+      <select name="status" class="form-control status-select" aria-label="Filter by classification">
+        <option value="" {% if not status_filter %}selected{% endif %}>All Conditions</option>
+        <option value="Fresh" {% if status_filter == 'Fresh' %}selected{% endif %}>Fresh</option>
+        <option value="Moderate" {% if status_filter == 'Moderate' %}selected{% endif %}>Moderate</option>
+        <option value="Visibly Spoiled" {% if status_filter == 'Visibly Spoiled' %}selected{% endif %}>Visibly Spoiled</option>
+      </select>
+      <select name="source" class="form-control status-select" aria-label="Filter by source">
+        <option value="" {% if not source_filter %}selected{% endif %}>All Sources</option>
+        <option value="upload" {% if source_filter == 'upload' %}selected{% endif %}>File Upload</option>
+        <option value="camera" {% if source_filter == 'camera' %}selected{% endif %}>Live Camera</option>
+      </select>
+      <button type="submit" class="btn btn-primary">Apply</button>
+      {% if query or status_filter or source_filter %}
+        <a href="{{ url_for('history') }}" class="btn btn-secondary">Clear</a>
+      {% endif %}
+    </form>
+
+    {% if scans %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Preview</th>
+              <th>Detected Food</th>
+              <th>Source</th>
+              <th>Condition</th>
+              <th>Confidence</th>
+              <th>Date</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for scan in scans %}
+              {% set food_label = scan.detected_food or scan.produce_name %}
+              {% set cls_key = 'fresh' if scan.classification == 'Fresh' else ('moderate' if scan.classification == 'Moderate' else 'spoiled') %}
+              <tr>
+                <td>
+                  <img
+                    src="{{ url_for('serve_upload', filename=scan.stored_filename) }}"
+                    alt="{{ food_label }}"
+                    class="table-thumb"
+                    loading="lazy"
+                  />
+                </td>
+                <td>
+                  <strong>{{ food_label }}</strong>
+                  <div class="text-muted text-sm">{{ scan.original_filename }}</div>
+                </td>
+                <td>
+                  {% if scan.source_type == 'camera' %}
+                    <span class="badge badge-camera">Camera</span>
+                  {% else %}
+                    <span class="badge badge-demo">Upload</span>
+                  {% endif %}
+                </td>
+                <td><span class="badge badge-{{ cls_key }}">{{ scan.classification }}</span></td>
+                <td>
+                  <strong>{{ "%.1f"|format(scan.demo_confidence) }}%</strong>
+                  {% if scan.is_demo %}
+                    <span class="badge badge-demo">Legacy</span>
+                  {% else %}
+                    <span class="badge badge-ai">AI</span>
+                  {% endif %}
+                </td>
+                <td class="text-muted text-sm">{{ scan.created_at }}</td>
+                <td>
+                  <div class="table-actions">
+                    <a href="{{ url_for('result', scan_id=scan.id) }}" class="btn btn-soft btn-sm">View</a>
+                    <a href="{{ url_for('download_report', scan_id=scan.id, format='html') }}" class="btn btn-secondary btn-sm">Report</a>
+                    <form
+                      action="{{ url_for('delete_scan', scan_id=scan.id) }}"
+                      method="POST"
+                      class="inline-form"
+                      data-confirm="Delete this scan permanently?"
+                    >
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+                      <button type="submit" class="btn btn-danger-outline btn-sm">Delete</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {% if total_pages > 1 %}
+        <div class="pagination">
+          <span>Page {{ page }} of {{ total_pages }}</span>
+          <div class="pagination-controls">
+            {% if page > 1 %}
+              <a href="{{ url_for('history', page=page-1, q=query, status=status_filter, source=source_filter) }}" class="btn btn-secondary btn-sm">Previous</a>
+            {% endif %}
+            {% if page < total_pages %}
+              <a href="{{ url_for('history', page=page+1, q=query, status=status_filter, source=source_filter) }}" class="btn btn-secondary btn-sm">Next</a>
+            {% endif %}
+          </div>
+        </div>
+      {% endif %}
+    {% else %}
+      <div class="empty-state">
+        <h3>No matching scans found</h3>
+        {% if query or status_filter or source_filter %}
+          <p>Try clearing your search or selecting a different filter.</p>
+          <a href="{{ url_for('history') }}" class="btn btn-secondary mt-1">Reset Filters</a>
+        {% else %}
+          <p>You have not scanned any fruits or vegetables yet.</p>
+          <div class="header-actions" style="justify-content:center; margin-top:0.75rem;">
+            <a href="{{ url_for('camera') }}" class="btn btn-soft">Open Live Camera</a>
+            <a href="{{ url_for('upload') }}" class="btn btn-primary">Upload First Image</a>
+          </div>
+        {% endif %}
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}

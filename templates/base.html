@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}FreshVision AI{% endblock %} — Food Freshness &amp; Quality Inspection</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
+</head>
+<body>
+  <div class="demo-strip" role="note">
+    <div class="container demo-strip-inner">
+      <span class="demo-strip-badge">AI Produce Gate</span>
+      <span>Powered by <strong>OpenAI CLIP</strong> + <strong>OpenCV Quality Checks</strong> — non-produce images are rejected before freshness analysis. Visual estimates are not lab testing.</span>
+    </div>
+  </div>
+
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="{{ url_for('index') }}" class="brand" aria-label="FreshVision AI Home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path>
+            <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path>
+          </svg>
+        </span>
+        <span>FreshVision <span class="brand-accent">AI</span></span>
+      </a>
+
+      <button type="button" class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="navLinks" aria-label="Toggle navigation menu">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+      </button>
+
+      <nav class="nav-links" id="navLinks" aria-label="Main navigation">
+        {% if current_user %}
+          <a href="{{ url_for('dashboard') }}" class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}">Dashboard</a>
+          <a href="{{ url_for('upload') }}" class="nav-link {% if request.endpoint == 'upload' %}active{% endif %}">Upload Scan</a>
+          <a href="{{ url_for('camera') }}" class="nav-link {% if request.endpoint == 'camera' %}active{% endif %}">Live Camera</a>
+          <a href="{{ url_for('history') }}" class="nav-link {% if request.endpoint == 'history' %}active{% endif %}">History</a>
+          {% if current_user.role == 'admin' %}
+            <a href="{{ url_for('admin_dashboard') }}" class="nav-link {% if request.endpoint == 'admin_dashboard' %}active{% endif %}">Admin</a>
+          {% endif %}
+          <span class="nav-divider" aria-hidden="true"></span>
+          <span class="nav-user" title="{{ current_user.email }}">{{ current_user.full_name }}</span>
+          <form action="{{ url_for('logout') }}" method="POST" class="inline-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+            <button type="submit" class="btn btn-secondary btn-sm">Logout</button>
+          </form>
+        {% else %}
+          <a href="{{ url_for('index') }}" class="nav-link {% if request.endpoint == 'index' %}active{% endif %}">Home</a>
+          <span class="nav-divider" aria-hidden="true"></span>
+          <a href="{{ url_for('login') }}" class="nav-link {% if request.endpoint == 'login' %}active{% endif %}">Login</a>
+          <a href="{{ url_for('register') }}" class="btn btn-primary btn-sm">Create Account</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <div class="container">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-stack" role="status" aria-live="polite">
+            {% for category, message in messages %}
+              <div class="alert alert-{{ category if category in ['success', 'error', 'info', 'warning'] else 'info' }}">
+                <span>{{ message }}</span>
+                <button type="button" class="alert-close" data-dismiss-alert aria-label="Dismiss message">&times;</button>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+  <!-- Global scanning progress modal -->
+  <div class="scan-overlay" id="scanOverlay" role="status" aria-live="assertive" aria-modal="true">
+    <div class="scan-overlay-card">
+      <div class="scanner-spinner" aria-hidden="true"></div>
+      <h2 class="card-title mb-2">Analyzing Image</h2>
+      <p class="text-muted text-sm mb-0" id="scanOverlayText">Validating produce image &amp; running AI freshness inspection...</p>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>&copy; 2026 <strong>FreshVision AI</strong> — Intelligent Food Freshness Detection &amp; Quality Inspection.</span>
+      <span>Engine: <code>{{ ai_model_name }}</code> &bull; Always inspect food directly before eating.</span>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

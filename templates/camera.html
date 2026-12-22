@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}Live Camera Detection{% endblock %}
+
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Live Camera Detection</h1>
+      <p class="page-subtitle">Point your camera at a fruit or vegetable, capture a clear frame, and run AI validation &amp; freshness inspection.</p>
+    </div>
+    <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">Back to Dashboard</a>
+  </div>
+
+  <div class="mode-tabs" role="tablist" aria-label="Choose scan mode">
+    <a href="{{ url_for('upload') }}" class="mode-tab" role="tab" aria-selected="false">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+      Upload Image
+    </a>
+    <a href="{{ url_for('camera') }}" class="mode-tab active" role="tab" aria-selected="true">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+      Live Camera Detection
+    </a>
+  </div>
+
+  <div
+    class="camera-grid"
+    id="cameraApp"
+    data-analyze-url="{{ url_for('api_analyze') }}"
+    data-csrf-token="{{ csrf_token }}"
+  >
+    <section class="card">
+      <div id="cameraAlert" class="alert alert-error mb-2" style="display: none;" role="alert"></div>
+
+      <div class="form-group">
+        <label for="cameraProduceHint" class="form-label">Food identification mode</label>
+        <select id="cameraProduceHint" class="form-control">
+          {% for item in produce_options %}
+            <option value="{{ item }}">{{ item }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="camera-stage" aria-label="Live camera viewfinder">
+        <div class="camera-placeholder" id="cameraPlaceholder">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+            <circle cx="12" cy="13" r="4"></circle>
+          </svg>
+          <p class="mb-0" style="font-weight:600;">Camera is off</p>
+          <p class="text-sm mb-0" style="opacity:0.8;">Click <strong>Start Camera</strong> below to allow browser camera access.</p>
+        </div>
+
+        <video id="cameraVideo" class="camera-video" autoplay playsinline muted></video>
+        <img id="cameraSnapshot" class="camera-snapshot" alt="Captured produce frame" />
+        <canvas id="cameraCanvas" style="display:none;"></canvas>
+
+        <div class="camera-frame-guide" id="cameraGuide" aria-hidden="true">
+          <div class="camera-scan-line"></div>
+        </div>
+
+        <div class="camera-status-pill" id="cameraStatusPill">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          <span id="cameraStatusText">Live Camera Active</span>
+        </div>
+      </div>
+
+      <div class="camera-controls">
+        <button type="button" class="btn btn-primary" id="startCameraBtn">
+          Start Camera
+        </button>
+        <button type="button" class="btn btn-primary" id="captureBtn" disabled>
+          Capture Image
+        </button>
+        <button type="button" class="btn btn-primary" id="analyzeCaptureBtn" style="display:none;">
+          Analyze Capture
+        </button>
+        <button type="button" class="btn btn-secondary" id="retakeBtn" style="display:none;">
+          Retake
+        </button>
+        <button type="button" class="btn btn-soft" id="switchCameraBtn" disabled>
+          Switch Camera
+        </button>
+        <button type="button" class="btn btn-danger-outline" id="stopCameraBtn" disabled>
+          Stop Camera
+        </button>
+      </div>
+
+      <p class="text-muted text-sm mt-2 mb-0">
+        Camera streams stay strictly in your browser until you press <strong>Analyze Capture</strong>.
+        The camera turns off automatically when you click <strong>Stop Camera</strong> or leave this page.
+        Requires <code>HTTPS</code> in production or <code>localhost</code> / <code>127.0.0.1</code> in local development.
+      </p>
+    </section>
+
+    <aside class="card camera-result-panel">
+      <div class="card-header">
+        <h2 class="card-title">Inspection Result</h2>
+        <span class="badge badge-ai">Same AI Pipeline</span>
+      </div>
+
+      <div id="cameraResult">
+        <div class="empty-state" style="padding: 1.5rem 0.5rem;">
+          <h3>Ready to scan</h3>
+          <p class="text-sm mb-2">
+            Start your camera, center a fruit or vegetable inside the guide frame, capture the image,
+            and click <strong>Analyze Capture</strong>.
+          </p>
+          <ul class="tips-list" style="text-align:left;max-width:340px;margin:0 auto;">
+            <li>Hold steady to prevent motion blur.</li>
+            <li>Use bright, even lighting with minimal shadows.</li>
+            <li>Unrelated objects (humans, pets, gadgets) will be rejected.</li>
+          </ul>
+        </div>
+      </div>
+    </aside>
+  </div>
+{% endblock %}
