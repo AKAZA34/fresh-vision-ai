@@ -1,6 +1,7 @@
 Flask>=3.0,<4.0
 Pillow>=10.0
 Werkzeug>=3.0
+gunicorn>=22.0,<24.0
 numpy>=1.26
 opencv-python-headless>=4.9
 torch>=2.2

@@ -1,0 +1,45 @@
+# Render Blueprint configuration for FreshVision AI
+# NOTE: CLIP (openai/clip-vit-base-patch32) measured ~901.5 MB peak RAM on first
+# inference locally, which EXCEEDS Render's Free tier (512 MB RAM).
+# Use the "standard" plan (2 GB RAM) and attach a persistent disk for SQLite + uploads.
+services:
+  - type: web
+    name: fresh-vision-ai
+    runtime: python
+    plan: standard
+    region: oregon
+    buildCommand: >-
+      pip install --upgrade pip &&
+      pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt &&
+      python -c "from transformers import CLIPModel, CLIPProcessor; m='openai/clip-vit-base-patch32'; CLIPProcessor.from_pretrained(m); CLIPModel.from_pretrained(m)"
+    startCommand: >-
+      gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 180
+    healthCheckPath: /health
+    autoDeploy: true
+    disk:
+      name: freshvision-data
+      mountPath: /var/data
+      sizeGB: 2
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: FLASK_DEBUG
+        value: "false"
+      - key: HTTPS_ONLY
+        value: "true"
+      - key: DATABASE_PATH
+        value: /var/data/freshvision.db
+      - key: UPLOAD_FOLDER
+        value: /var/data/uploads
+      - key: FRESHVISION_CLIP_MODEL
+        value: openai/clip-vit-base-patch32
+      - key: HF_HOME
+        value: /opt/render/project/src/.hf_cache
+      - key: FRESHVISION_ADMIN_NAME
+        value: FreshVision Admin
+      - key: FRESHVISION_ADMIN_EMAIL
+        sync: false
+      - key: FRESHVISION_ADMIN_PASSWORD
+        sync: false

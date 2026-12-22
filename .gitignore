@@ -18,6 +18,12 @@ instance/*.db-wal
 static/uploads/*
 !static/uploads/.gitkeep
 
+# Local Hugging Face model cache (downloaded at build/run time on servers)
+.hf_cache/
+
+# Render / production persistent data if tested locally
+data/
+
 # IDE / OS
 .vscode/
 .idea/

@@ -41,7 +41,9 @@ class Config:
     )
 
     # Uploaded images directory (served through an authenticated Flask route).
-    UPLOAD_FOLDER = BASE_DIR / "static" / "uploads"
+    UPLOAD_FOLDER = Path(
+        os.environ.get("UPLOAD_FOLDER") or (BASE_DIR / "static" / "uploads")
+    )
 
     # Strict image upload constraints.
     ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
