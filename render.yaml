@@ -13,7 +13,7 @@ services:
       pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt &&
       python -c "from transformers import CLIPModel, CLIPProcessor; m='openai/clip-vit-base-patch32'; CLIPProcessor.from_pretrained(m); CLIPModel.from_pretrained(m)"
     startCommand: >-
-      gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 180
+      startCommand: gunicorn --workers 1 --threads 1 --timeout 300 app:app
     healthCheckPath: /health
     autoDeploy: true
     disk:
